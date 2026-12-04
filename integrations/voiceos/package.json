@@ -8,7 +8,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "verify": "npm run build && node dist/verify.js",
-    "prepare:voiceos": "npm run build && node dist/prepare-local.js"
+    "prepare:voiceos": "npm run build && node dist/prepare-local.js",
+    "test:restore": "node --test test/restore.test.ts",
+    "typecheck:restore": "tsc -p test/tsconfig.json"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
