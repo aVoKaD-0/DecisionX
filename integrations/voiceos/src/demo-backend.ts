@@ -41,7 +41,7 @@ export class DemoBackend implements DecisionBackend {
       source: "demo_fixture",
       resources: [
         { kind: "url", title: "DecisionX на GitHub", value: "https://github.com/aVoKaD-0/DecisionX" },
-        { kind: "url", title: "Документация VoiceOS", value: "https://docs.voiceos.com/integrations" },
+        { kind: "url", title: "Документация интеграций VoiceOS", value: "https://docs.voiceos.com/integrations" },
       ],
     };
     const write = this.writes.then(async () => {
@@ -62,7 +62,12 @@ export class DemoBackend implements DecisionBackend {
     const entries = await this.read();
     return {
       checkpoints: entries.filter((entry) => Date.parse(entry.created_at) >= cutoff).reverse().slice(0, 10),
+      period_minutes: minutes,
+      last_checkpoint: entries.at(-1) ?? null,
+      sessions: [],
       tracking_enabled: false,
+      tracking_status: { paused: null, process_running: null },
+      warnings: [],
     };
   }
 
