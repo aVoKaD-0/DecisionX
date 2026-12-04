@@ -146,9 +146,9 @@ function run(file: string, args: string[], timeoutMs: number): Promise<void> {
 }
 
 export interface MacOpenerOptions {
-  /** Приложение для URL, например "Google Chrome". По умолчанию — браузер системы. */
+  /** Приложение для URL, например "Google Chrome". По умолчанию — DECISIONX_BROWSER_APP или браузер системы. */
   browserApp?: string;
-  /** Приложение для файлов, например "Visual Studio Code". По умолчанию — по типу файла. */
+  /** Приложение для файлов, например "Visual Studio Code". По умолчанию — DECISIONX_FILE_APP или по типу файла. */
   fileApp?: string;
   timeoutMs?: number;
 }
@@ -161,8 +161,9 @@ export class MacOpener implements Opener {
   private readonly timeoutMs: number;
 
   constructor(options: MacOpenerOptions = {}) {
-    this.browserApp = options.browserApp || undefined;
-    this.fileApp = options.fileApp || undefined;
+    // Без явных опций берём DECISIONX_BROWSER_APP / DECISIONX_FILE_APP из окружения MCP.
+    this.browserApp = (options.browserApp ?? process.env.DECISIONX_BROWSER_APP) || undefined;
+    this.fileApp = (options.fileApp ?? process.env.DECISIONX_FILE_APP) || undefined;
     this.timeoutMs = options.timeoutMs ?? 10_000;
   }
 
@@ -244,8 +245,8 @@ interface StoredPlan {
 
 /** Лимит `targets_text` в схеме MCP-инструмента restore_workspace (server.ts). */
 export const MCP_TARGETS_TEXT_LIMIT = 8000;
-/** Сколько строк показывает карточка get_restore_plan (server.ts: `resources.slice(0, 6)`). */
-export const CARD_RESOURCE_LIMIT = 6;
+/** Сколько строк показывает карточка get_restore_plan (server.ts: `resources.slice(0, 5)`). */
+export const CARD_RESOURCE_LIMIT = 5;
 
 export interface RestorePlannerOptions {
   opener: Opener;

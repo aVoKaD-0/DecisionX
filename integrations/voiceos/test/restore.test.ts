@@ -14,6 +14,7 @@ import {
   type Opener,
   type Resource,
   type TrackerSnapshot,
+  CARD_RESOURCE_LIMIT,
   createSystemOpener,
   defaultResourceCheck,
   DryRunOpener,
@@ -213,11 +214,15 @@ describe("RestorePlanner", () => {
     assert.deepEqual(plan.resources, [{ kind: "file", title: "token.py", value: FILE }]);
   });
 
-  test("больше 6 ресурсов: карточка и план содержат один и тот же поднабор", () => {
+  test("больше 5 ресурсов: карточка и план содержат один и тот же поднабор", async () => {
     const many = Array.from({ length: 9 }, (_, i): Resource => ({ kind: "url", title: `t${i}`, value: `https://e.example.com/${i}` }));
     const plan = new RestorePlanner({ opener: new DryRunOpener() }).createPlan(checkpointWith(many));
-    assert.equal(plan.resources.length, 6);
-    assert.equal(plan.omitted_count, 3);
+    // Должно совпадать с числом строк карточки в server.ts.
+    const server = await readFile(fileURLToPath(new URL("../src/server.ts", import.meta.url)), "utf8");
+    const cardRows = Number(/plan\.resources\.slice\(0, (\d+)\)/.exec(server)?.[1]);
+    assert.equal(CARD_RESOURCE_LIMIT, cardRows);
+    assert.equal(plan.resources.length, cardRows);
+    assert.equal(plan.omitted_count, 9 - cardRows);
     assert.equal(plan.targets_text, plan.resources.map((r) => r.value).join("\n"));
   });
 
