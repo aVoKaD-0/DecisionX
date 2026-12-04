@@ -25,7 +25,7 @@ npm run prepare:voiceos
 - Windows: `%LOCALAPPDATA%/DecisionX/voiceos-mac1/`;
 - Linux: `$XDG_DATA_HOME/DecisionX/voiceos-mac1/` или `~/.local/share/DecisionX/voiceos-mac1/`.
 
-Копия содержит MCP-сервер, собранный модуль восстановления, Python-пакет `storage` и бинарник трекера. Скрипт собирает трекер на macOS или берёт готовый бинарник из абсолютного пути `ZAKLADKA_TRACKER_BIN`. Путь к Python берётся из `ZAKLADKA_PYTHON` или текущего PATH и сохраняется как абсолютный.
+Копия содержит MCP-сервер, собранный модуль восстановления, Python-пакет `storage` и бинарник трекера. TypeScript компилирует `integrations/voiceos/src/restore.ts` в `dist/restore.js`. Манифест запускает `dist/server.js` относительно папки установки. Скрипт собирает трекер на macOS или берёт готовый бинарник из абсолютного пути `ZAKLADKA_TRACKER_BIN`. Путь к Python берётся из `ZAKLADKA_PYTHON` или текущего PATH и сохраняется как абсолютный.
 
 Трекер и MCP используют `~/Library/Application Support/Zakladka/tracker.sqlite3` по умолчанию. При нестандартном каталоге передайте обоим процессам одинаковый `ZAKLADKA_TRACKER_DIR`.
 
@@ -51,7 +51,10 @@ npm run prepare:voiceos
 
 После правок исходников повторить `npm run prepare:voiceos` и перезагрузить
 подключение в VoiceOS. Не передавайте локальный манифест другим участникам:
-каждый создаёт runtime на своей машине этой же командой.
+каждый создаёт runtime на своей машине этой же командой. Править пути к файлам проекта в JSON или TypeScript не нужно.
+
+`npm run verify:install` проверяет запуск по манифесту после перемещения
+папки установки и прямой запуск из другой рабочей папки.
 
 ### Сценарии для следующей проверки
 

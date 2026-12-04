@@ -22,7 +22,10 @@ export function pythonPath(): string {
 
 function readRuntime(): RuntimePaths {
   try {
-    return JSON.parse(readFileSync(new URL("./runtime.json", import.meta.url), "utf8"));
+    const config: Pick<RuntimePaths, "python" | "tracker"> =
+      JSON.parse(readFileSync(new URL("./runtime.json", import.meta.url), "utf8"));
+    const root = fileURLToPath(new URL("../", import.meta.url));
+    return { root, python: config.python, tracker: resolve(root, config.tracker) };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     const root = fileURLToPath(new URL("../../../", import.meta.url));

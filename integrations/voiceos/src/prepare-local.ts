@@ -1,7 +1,7 @@
-import { access, cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pythonPath } from "./live-backend.js";
 
@@ -29,11 +29,17 @@ const serverPath = join(directory, "dist", "server.js");
 await mkdir(directory, { recursive: true, mode: 0o700 });
 // Copy only runtime code and dependencies. Dereference npm links so the staged
 // runtime cannot resolve a symlink back into the Documents/iCloud source tree.
-for (const name of ["dist", "node_modules"]) {
-  await cp(fileURLToPath(new URL(`${name}/`, root)), join(directory, name), {
-    recursive: true, dereference: true, force: true,
-  });
+const dist = new URL("dist/", root);
+const installedDist = join(directory, "dist");
+await mkdir(installedDist, { recursive: true });
+for (const entry of await readdir(dist, { withFileTypes: true })) {
+  if (entry.isFile() && entry.name.endsWith(".js")) {
+    await cp(new URL(entry.name, dist), join(installedDist, entry.name));
+  }
 }
+await cp(new URL("node_modules/", root), join(directory, "node_modules"), {
+  recursive: true, dereference: true,
+});
 const tracker = join(directory, "bin", trackerSource.endsWith(".py") ? "tracker.py" : "tracker");
 await mkdir(join(directory, "bin"), { recursive: true });
 await cp(trackerSource, tracker);
@@ -42,8 +48,8 @@ for (const name of ["__init__.py", "__main__.py", "store.py"]) {
   await cp(join(repository, "storage", name), join(directory, "storage", name));
 }
 await writeFile(join(directory, "dist", "runtime.json"),
-  JSON.stringify({ root: directory, python, tracker }) + "\n");
-manifest.runtime = { kind: "local-mcp", command: process.execPath, args: [serverPath] };
+  JSON.stringify({ python, tracker: relative(directory, tracker) }) + "\n");
+manifest.runtime = { kind: "local-mcp", command: process.execPath, args: manifest.runtime.args };
 await writeFile(join(directory, "voiceos.integration.json"), JSON.stringify(manifest, null, 2) + "\n");
 await writeFile(join(directory, "package.json"), JSON.stringify({
   name: "@decisionx/voiceos-local", version: manifest.version, private: true, type: "module",

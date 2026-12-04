@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { pythonPath } from "./live-backend.js";
@@ -11,8 +11,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const directory = await mkdtemp(join(tmpdir(), "decisionx-verify-"));
 const manifest = JSON.parse(await readFile(new URL("../voiceos.integration.json", import.meta.url), "utf8"));
 const script = process.env.DECISIONX_VERIFY_SERVER ?? fileURLToPath(new URL("server.js", import.meta.url));
-const tracker = join(directory, "fixture-tracker.py");
-const snapshotPath = join(directory, "snapshot.json");
+let tracker = join(directory, "fixture-tracker.py");
+let snapshotPath = join(directory, "snapshot.json");
 const fixture = JSON.parse(await readFile(new URL("../../../storage/tests/fixtures/snapshot.json", import.meta.url), "utf8"));
 const fixtureFile = join(directory, "test_token.py");
 fixture.items[0].file_path = fixtureFile;
@@ -29,11 +29,14 @@ const db = join(directory, "tracker.sqlite3");
 const env = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
   DECISIONX_DATA_DIR: directory, DECISIONX_DRY_RUN: "1", DECISIONX_MODE: "live",
   ZAKLADKA_PYTHON: python, ZAKLADKA_TRACKER_DIR: directory, ZAKLADKA_TRACKER_BIN: tracker };
+let command = process.execPath;
+let args = [script];
+let cwd = directory;
 let client: Client;
 let transport: StdioClientTransport;
 
 async function connect() {
-  transport = new StdioClientTransport({ command: process.execPath, args: [script], cwd: directory, env, stderr: "inherit" });
+  transport = new StdioClientTransport({ command, args, cwd, env, stderr: "inherit" });
   client = new Client({ name: "decisionx-verify", version: "0.1.0" });
   await client.connect(transport);
 }
@@ -52,6 +55,34 @@ async function call(name: string, args: Record<string, unknown> = {}, expectErro
 }
 
 try {
+  if (process.argv.includes("--install")) {
+    const initialDir = join(directory, "VoiceOS original");
+    const movedDir = join(directory, "VoiceOS moved");
+    execFileSync(process.execPath, [fileURLToPath(new URL("prepare-local.js", import.meta.url))], {
+      env: { ...env, DECISIONX_INSTALL_DIR: initialDir }, stdio: "inherit",
+    });
+    await rename(initialDir, movedDir);
+    const installed = JSON.parse(await readFile(join(movedDir, "voiceos.integration.json"), "utf8"));
+    assert.deepEqual(installed.runtime.args, ["dist/server.js"]);
+    assert.equal(installed.runtime.command, process.execPath);
+    command = installed.runtime.command;
+    args = installed.runtime.args;
+    cwd = movedDir;
+    tracker = join(movedDir, "bin", "tracker.py");
+    snapshotPath = join(movedDir, "bin", "snapshot.json");
+    await writeFile(snapshotPath, JSON.stringify(fixture));
+    Reflect.deleteProperty(env, "ZAKLADKA_PYTHON");
+    Reflect.deleteProperty(env, "ZAKLADKA_TRACKER_BIN");
+
+    // Custom MCP launches with a full script path and an unrelated working directory.
+    args = [join(movedDir, ...installed.runtime.args)];
+    cwd = directory;
+    await connect();
+    assert.equal((await client!.listTools()).tools.length, 4);
+    await client!.close();
+    args = installed.runtime.args;
+    cwd = movedDir;
+  }
   await connect();
   const tools = (await client!.listTools()).tools;
   assert.deepEqual(tools.map((tool) => tool.name).sort(), manifest.tools.map((tool: { name: string }) => tool.name).sort());
