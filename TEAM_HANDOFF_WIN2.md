@@ -1,15 +1,17 @@
 # DecisionX — передача от Windows 2 (план и открытие)
 
-Дата: 4 декабря 2026, около 20:25 МСК. Ветка: `feat/windows2-live-restore` (от `main` `1e4b476`).
+Дата: 4 декабря 2026, около 20:40 МСК. Последняя ветка: `feat/windows2-card-limit` (от `main` `a3c06b5`).
+
+**Статус на `a3c06b5` + эта ветка:** Mac 1 подключил `RestoreService` в `LiveBackend`. `npm run build`, `npm run verify` (6 проверок, включая живой backend на SQLite), `npm run test:restore` (27 прошли, 1 пропущен — только macOS) и тесты `storage` проходят на Windows.
 
 ## Что изменилось по TEAM_INTEGRATION.md
 
 - **Модуль внутри сборки VoiceOS.** `restore/` перенесён в [integrations/voiceos/src/restore.ts](integrations/voiceos/src/restore.ts). Типы берутся из `backend.ts`. `tsc` собирает `dist/restore.js`, поэтому `prepare:voiceos` копирует его в установленную копию без доработок.
 - **Готовая реализация двух методов `DecisionBackend`.** `RestoreService` даёт `getRestorePlan(checkpointId?)` и `restoreWorkspace(planId, targetsText)`. Хранилище передаётся функцией `loadCheckpoint`.
 - **Чекпоинт без ресурсов** даёт ошибку `no_resources` уже в `get_restore_plan`, до карточки и до открытия. Нет закладки — `checkpoint_not_found` с подсказкой «Сначала скажите „Запомни: …“».
-- **Лимиты.** В плане не больше 6 ресурсов: столько строк показывает карточка `server.ts` (`slice(0, 6)`). `targets_text` не длиннее 8000 символов (лимит схемы `restore_workspace`). Карточка и план всегда содержат один и тот же начальный поднабор. Сколько не поместилось — поле `omitted_count`.
+- **Лимиты.** В плане не больше 5 ресурсов: столько строк показывает карточка `server.ts` (`slice(0, 5)`). Тест сверяет это число с `server.ts` и упадёт, если карточку изменят. `targets_text` не длиннее 8000 символов (лимит схемы `restore_workspace`). Карточка и план всегда содержат один и тот же начальный поднабор. Сколько не поместилось — поле `omitted_count`.
 - **Невалидные ресурсы не попадают в карточку:** URL не `http(s)`, относительный путь, значение с переводом строки.
-- **`MacOpener`** умеет `fileApp` (например `"Visual Studio Code"`) и `browserApp` (`"Google Chrome"`). `createSystemOpener()` читает `DECISIONX_DRY_RUN=1`, `DECISIONX_BROWSER_APP`, `DECISIONX_FILE_APP`.
+- **`MacOpener`** умеет `fileApp` (например `"Visual Studio Code"`) и `browserApp` (`"Google Chrome"`). Без опций — даже в `new MacOpener()` из `LiveBackend` — берёт их из `DECISIONX_FILE_APP` и `DECISIONX_BROWSER_APP`. `createSystemOpener()` дополнительно читает `DECISIONX_DRY_RUN=1`.
 
 ## Mac 1 — как подключить в LiveBackend
 
