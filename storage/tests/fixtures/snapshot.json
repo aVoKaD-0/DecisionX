@@ -1,0 +1,24 @@
+{
+  "captured_at_ms": 1796395200000,
+  "items": [
+    {
+      "bundle_id": "com.microsoft.VSCode",
+      "app_name": "Visual Studio Code",
+      "project": "auth-service",
+      "file_path": "/Users/demo/projects/auth-service/tests/test_token.py"
+    },
+    {
+      "bundle_id": "com.google.Chrome",
+      "app_name": "Google Chrome",
+      "window_title": "VoiceOS integrations",
+      "url": "https://docs.voiceos.com/integrations/quickstart"
+    },
+    {
+      "bundle_id": "com.google.Chrome",
+      "app_name": "Google Chrome",
+      "window_title": "VS Code documentation",
+      "url": "https://code.visualstudio.com/docs"
+    }
+  ],
+  "warnings": []
+}
