@@ -3,6 +3,8 @@
 import argparse
 import json
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
 from io import BytesIO
 from statistics import median
@@ -58,7 +60,28 @@ def self_check():
                 {"speaker": "Данила", "text": "Реплика 1"},
                 {"speaker": "Лена", "text": "Реплика 2"},
             ]
-    print("Проверки SQLite и формата запроса прошли.")
+
+        def cli(operation, payload):
+            return subprocess.run(
+                [sys.executable, "-B", "-m", "server.conversation_cli", "--db", db_path, operation],
+                input=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                capture_output=True, timeout=10,
+            )
+
+        added = cli("append_turn", {
+            "session_id": "one", "speaker": "Данила", "text": "Реплика 3", "event_id": "three",
+        })
+        assert added.returncode == 0 and not added.stderr, added.stderr
+        read = cli("get_turns", {"session_id": "one"})
+        assert read.returncode == 0 and not read.stderr, read.stderr
+        turns = json.loads(read.stdout)["turns"]
+        assert [turn["text"] for turn in turns] == ["Реплика 1", "Реплика 2", "Реплика 3"]
+        assert turns[-1]["id"] == json.loads(added.stdout)["turn_id"]
+
+        empty = cli("summarize_session", {"session_id": "missing"})
+        assert empty.returncode == 1 and not empty.stdout
+        assert json.loads(empty.stderr)["error"] == "В сессии пока нет реплик"
+    print("Проверки SQLite, JSON CLI и формата запроса к модели прошли.")
 
 
 def main():
