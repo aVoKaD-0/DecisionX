@@ -1,0 +1,7 @@
+node_modules/
+dist/
+local-install/
+.local-data/
+.DS_Store
+.env
+*.log
