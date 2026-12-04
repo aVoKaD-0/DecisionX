@@ -1,11 +1,11 @@
-// Ручная проверка восстановления на снимке трекера.
+// Ручная проверка восстановления на снимке трекера (из integrations/voiceos):
 //
-//   node try-restore.ts                       # общая фикстура, тестовый режим
-//   node try-restore.ts snapshot.json         # свой снимок, тестовый режим
-//   tracker snapshot | node try-restore.ts -  # снимок из stdin
-//   node try-restore.ts snapshot.json --open  # реально открыть (macOS: open, Windows: explorer)
-//   ... --open --browser "Google Chrome"      # URL — в указанном браузере (macOS)
-//   ... --only <строка>                       # оставить в «карточке» только эти строки (можно несколько)
+//   node test/try-restore.ts                                 # фикстура, тестовый режим
+//   node test/try-restore.ts snapshot.json                   # свой снимок, тестовый режим
+//   ../../tracker/.build/tracker snapshot | node test/try-restore.ts -    # снимок из stdin
+//   node test/try-restore.ts snapshot.json --open            # реально открыть (macOS: open)
+//   ... --open --browser "Google Chrome"                     # URL — в указанном браузере
+//   ... --only <строка>                                      # оставить в «карточке» только эти строки
 
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -18,7 +18,7 @@ import {
   DryRunOpener,
   RestorePlanner,
   snapshotToResources,
-} from "./restore.ts";
+} from "../src/restore.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
