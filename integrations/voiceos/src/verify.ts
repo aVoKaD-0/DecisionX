@@ -11,7 +11,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const directory = await mkdtemp(join(tmpdir(), "decisionx-verify-"));
 const manifest = JSON.parse(await readFile(new URL("../voiceos.integration.json", import.meta.url), "utf8"));
 const script = process.env.DECISIONX_VERIFY_SERVER ?? fileURLToPath(new URL("server.js", import.meta.url));
-const tracker = join(directory, "fixture-tracker");
+const tracker = join(directory, "fixture-tracker.py");
 const snapshotPath = join(directory, "snapshot.json");
 const fixture = JSON.parse(await readFile(new URL("../../../storage/tests/fixtures/snapshot.json", import.meta.url), "utf8"));
 const fixtureFile = join(directory, "test_token.py");
@@ -23,7 +23,7 @@ fixture.items[2].window_title = "Документация интеграций V
 fixture.warnings = ["Тестовое предупреждение трекера"];
 await writeFile(fixtureFile, "# Test fixture\n");
 await writeFile(snapshotPath, JSON.stringify(fixture));
-await writeFile(tracker, '#!/bin/sh\nexec /bin/cat "$(dirname "$0")/snapshot.json"\n', { mode: 0o700 });
+await writeFile(tracker, 'import sys\nfrom pathlib import Path\nassert sys.argv[1:] == ["snapshot"]\nsys.stdout.buffer.write(Path(__file__).with_name("snapshot.json").read_bytes())\n');
 const python = pythonPath();
 const db = join(directory, "tracker.sqlite3");
 const env = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
@@ -128,7 +128,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.deepEqual(blank.checkpoint.resources, []);
   assert.match(blank.warnings[0], /Снимок пуст/);
   await call("get_restore_plan", {}, true);
-  await writeFile(tracker, "#!/bin/sh\necho 'fixture tracker failure' >&2\nexit 1\n");
+  await writeFile(tracker, "import sys\nprint('fixture tracker failure', file=sys.stderr)\nsys.exit(1)\n");
   assert.match(await call("save_checkpoint", { note: "Не сохранять" }, true), /fixture tracker failure/);
   assert.equal((await call("get_recent_context")).last_checkpoint.id, blank.checkpoint.id);
 

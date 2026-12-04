@@ -2,7 +2,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DryRunOpener, MacOpener, RestorePlanner } from "#restore";
+import { DryRunOpener, MacOpener, RestoreService } from "./restore.js";
 import type { Checkpoint, DecisionBackend, RecentContext } from "./backend.js";
 
 interface RuntimePaths {
@@ -12,7 +12,10 @@ interface RuntimePaths {
 }
 
 export function pythonPath(): string {
-  const path = process.env.ZAKLADKA_PYTHON ?? execFileSync("which", ["python3"], { encoding: "utf8" }).trim();
+  const path = process.env.ZAKLADKA_PYTHON ?? execFileSync(
+    process.platform === "win32" ? "python" : "python3",
+    ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" },
+  ).trim();
   if (!isAbsolute(path)) throw new Error("ZAKLADKA_PYTHON должен содержать абсолютный путь к Python 3.");
   return path;
 }
@@ -29,7 +32,8 @@ function readRuntime(): RuntimePaths {
 
 export class LiveBackend implements DecisionBackend {
   readonly mode = "live" as const;
-  private readonly planner = new RestorePlanner({
+  private readonly restore = new RestoreService({
+    loadCheckpoint: (checkpointId) => this.call<Checkpoint | null>("get_checkpoint", { checkpoint_id: checkpointId }),
     opener: process.env.DECISIONX_DRY_RUN === "1" ? new DryRunOpener() : new MacOpener(),
   });
 
@@ -75,22 +79,14 @@ export class LiveBackend implements DecisionBackend {
     return this.call<RecentContext>("get_recent_context", { minutes });
   }
 
-  async getRestorePlan(checkpointId?: string) {
-    const checkpoint = await this.call<Checkpoint | null>("get_checkpoint", { checkpoint_id: checkpointId });
-    if (!checkpoint) throw new Error("Чекпоинт не найден. Сначала скажите «Запомни: …».");
-    if (!checkpoint.resources.length) throw new Error("В этой закладке нет файлов или ссылок для восстановления.");
-    // Refuse an oversized plan rather than silently opening a truncated list.
-    const targets = [...new Set(checkpoint.resources.map(({ value }) => value))];
-    if (targets.some(value => /[\r\n]/.test(value)) || targets.join("\n").length > 8000) {
-      throw new Error("Список ресурсов не помещается в карточку восстановления. Сохраните закладку с меньшим набором ресурсов.");
-    }
-    return this.planner.createPlan(checkpoint);
+  getRestorePlan(checkpointId?: string) {
+    return this.restore.getRestorePlan(checkpointId);
   }
 
   restoreWorkspace(planId: string, targetsText: string) {
     if (process.platform !== "darwin" && process.env.DECISIONX_DRY_RUN !== "1") {
       throw new Error("Реальное открытие ресурсов поддерживается только на macOS.");
     }
-    return this.planner.restore(planId, targetsText);
+    return this.restore.restoreWorkspace(planId, targetsText);
   }
 }

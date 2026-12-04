@@ -21,10 +21,15 @@ def main():
             path = Path(args.db).expanduser().resolve() if args.db else database_path()
             result = {"db_path": str(path)}
         else:
-            payload = json.load(sys.stdin)
+            payload = json.load(sys.stdin.buffer)
             if not isinstance(payload, dict):
                 raise StorageError("Ожидается объект JSON в stdin.")
-            store = BookmarkStore(args.db, [args.tracker] if args.tracker else None)
+            tracker_command = None
+            if args.tracker:
+                # Python fixtures implement the same stdout and exit-code contract as the binary.
+                tracker_command = ([sys.executable, args.tracker] if Path(args.tracker).suffix == ".py"
+                                   else [args.tracker])
+            store = BookmarkStore(args.db, tracker_command)
             if args.operation == "save_checkpoint":
                 result = store.save_checkpoint(payload.get("note"))
             elif args.operation == "get_recent_context":

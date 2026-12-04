@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc --target ES2022 --module NodeNext --strict --declaration --skipLibCheck --types node --rootDir ../../restore --outDir dist/restore ../../restore/restore.ts && tsc",
+    "build": "tsc",
     "start": "node dist/server.js",
     "verify": "npm run build && node dist/verify.js",
     "prepare:voiceos": "npm run build && node dist/prepare-local.js",
@@ -21,8 +21,5 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.0.0"
-  },
-  "imports": {
-    "#restore": "./dist/restore/restore.js"
   }
 }
