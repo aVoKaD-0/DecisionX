@@ -3,7 +3,7 @@
   "id": "com.decisionx.bookmark",
   "version": "0.1.0",
   "name": "DecisionX — Закладка",
-  "summary": "Сохраните точку остановки голосом и вернитесь к задаче. Сейчас используется тестовый снимок окружения.",
+  "summary": "Сохраните точку остановки голосом и вернитесь к задаче.",
   "publisher": { "id": "decisionx-team", "name": "DecisionX" },
   "repository": "https://github.com/aVoKaD-0/DecisionX",
   "runtime": { "kind": "local-mcp", "command": "node", "args": ["dist/server.js"] },
@@ -12,7 +12,7 @@
     {
       "name": "save_checkpoint",
       "title": "Запомнить точку остановки",
-      "description": "Save the user's work checkpoint and note. Use when the user says «Запомни: …», «Сохрани, где я остановился» or asks to bookmark current work. Pass the note faithfully in Russian. This version saves a real note with a fixed demo snapshot; it does not track open windows.",
+      "description": "Save the user's work checkpoint and note. Use when the user says «Запомни: …», «Сохрани, где я остановился» or asks to bookmark current work. Pass the note faithfully in Russian. In live mode, capture the current resources and save them in SQLite. Report any capture warnings.",
       "inputSchema": {
         "type": "object",
         "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 2000, "description": "Заметка пользователя о том, где он остановился" } },
@@ -25,7 +25,7 @@
           "type": "card",
           "title": "Запомнить точку остановки",
           "children": [
-            { "type": "text", "text": "Демо: заметка сохранится локально вместе с двумя тестовыми URL. Трекер ещё не подключён.", "variant": "caption" },
+            { "type": "text", "text": "Заметка сохранится локально вместе с доступными ресурсами.", "variant": "caption" },
             { "type": "textField", "bind": "{{note}}", "label": "На чём остановились", "multiline": true, "required": true }
           ],
           "footer": [ { "type": "actions", "items": [
@@ -38,7 +38,7 @@
     {
       "name": "get_recent_context",
       "title": "Вспомнить задачу",
-      "description": "Read recent saved work checkpoints. Use when the user asks «На чём я остановился?», «Напомни, что я делал» or wants to resume a task. Summarize the newest note in Russian and suggest a next step based only on returned facts. Be explicit that demo resources are fixtures and activity tracking is not connected.",
+      "description": "Read recent saved work checkpoints. Use when the user asks «На чём я остановился?», «Напомни, что я делал» or wants to resume a task. Summarize the newest note in Russian and suggest a next step based only on returned facts. Use last_checkpoint even when it predates the requested interval. Explain returned warnings and distinguish pause status from process availability.",
       "inputSchema": {
         "type": "object",
         "properties": { "minutes": { "type": "integer", "minimum": 1, "maximum": 1440, "default": 60, "description": "Период в минутах, по умолчанию 60" } },
@@ -48,7 +48,7 @@
     {
       "name": "get_restore_plan",
       "title": "Получить план восстановления",
-      "description": "Read the exact resources to restore from a checkpoint. Use FIRST when the user says «Верни рабочее место», «Верни всё как было», «Открой сохранённые вкладки» or asks to restore work. If no checkpoint ID was given, use the latest. Then call restore_workspace with the returned plan_id and targets_text verbatim so VoiceOS can show its confirmation card. Do not claim anything has opened yet.",
+      "description": "Read the exact resources to restore from a checkpoint. Use FIRST when the user says «Верни рабочее место», «Верни всё как было», «Открой сохранённые вкладки» or asks to restore work. If no checkpoint ID was given, use the latest. Show every target before asking for confirmation. Then call restore_workspace with the returned plan_id and targets_text verbatim. Do not claim anything has opened yet.",
       "inputSchema": {
         "type": "object",
         "properties": { "checkpoint_id": { "type": "string", "format": "uuid", "description": "ID сохранённого чекпоинта; без него используется последний" } },
@@ -58,12 +58,12 @@
     {
       "name": "restore_workspace",
       "title": "Восстановить рабочее место",
-      "description": "Open the resources confirmed by the user on macOS. Call only AFTER get_restore_plan, using its exact plan_id and targets_text. VoiceOS renders the confirmation card before execution. The user may remove resource lines. Never invent resource values or a plan ID. Explain failures and never claim simulated requests actually opened apps.",
+      "description": "Open the resources confirmed by the user on macOS. Call only AFTER get_restore_plan, using its exact plan_id and targets_text. VoiceOS renders the confirmation card before execution. If the confirmation card is editable, the user may remove resource lines. Otherwise confirm the full previewed list. Never invent resource values or a plan ID. Explain failures and never claim simulated requests actually opened apps.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "plan_id": { "type": "string", "format": "uuid", "description": "Точный plan_id из get_restore_plan" },
-          "targets_text": { "type": "string", "minLength": 1, "maxLength": 8000, "description": "Точный targets_text из плана, один ресурс на строку. Пользователь может удалить строки в карточке." }
+          "targets_text": { "type": "string", "minLength": 1, "maxLength": 8000, "description": "Точный targets_text из плана, один ресурс на строку. Редактировать список можно, если это поддерживает карточка VoiceOS." }
         },
         "required": ["plan_id", "targets_text"],
         "additionalProperties": false
@@ -74,7 +74,7 @@
           "type": "card",
           "title": "Открыть сохранённые ресурсы?",
           "children": [
-            { "type": "text", "text": "Демо: откроются перечисленные публичные URL. Удалите строки, которые не хотите открывать.", "variant": "caption" },
+            { "type": "text", "text": "Откроются перечисленные файлы и ссылки. Удалите строки, которые не хотите открывать.", "variant": "caption" },
             { "type": "textField", "bind": "{{targets_text}}", "label": "Что открыть — один ресурс на строку", "multiline": true, "required": true }
           ],
           "footer": [ { "type": "actions", "items": [
