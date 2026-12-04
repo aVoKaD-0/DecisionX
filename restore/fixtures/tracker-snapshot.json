@@ -1,0 +1,34 @@
+{
+  "captured_at_ms": 1796395200000,
+  "items": [
+    {
+      "bundle_id": "com.microsoft.VSCode",
+      "app_name": "Visual Studio Code",
+      "project": "auth-service",
+      "window_title": "token.py — auth-service",
+      "file_path": "/Users/demo/projects/auth-service/src/auth/token.py"
+    },
+    {
+      "bundle_id": "com.google.Chrome",
+      "app_name": "Google Chrome",
+      "window_title": "Quickstart — VoiceOS Docs",
+      "url": "https://docs.voiceos.com/integrations/quickstart"
+    },
+    {
+      "bundle_id": "com.google.Chrome",
+      "app_name": "Google Chrome",
+      "window_title": "Documentation for Visual Studio Code",
+      "url": "https://code.visualstudio.com/docs"
+    },
+    {
+      "bundle_id": "com.google.Chrome",
+      "app_name": "Google Chrome",
+      "url": "https://docs.voiceos.com/integrations/quickstart"
+    },
+    {
+      "bundle_id": "ru.keepcoder.Telegram",
+      "app_name": "Telegram"
+    }
+  ],
+  "warnings": []
+}
